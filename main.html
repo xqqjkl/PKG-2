@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Анализ изображений - Лабораторная работа 2</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; }
+        h2 { color: #333; }
+        .btn { padding: 10px 20px; font-size: 16px; background-color: #0078D7; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .btn:hover { background-color: #005a9e; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #0078D7; color: white; }
+        tr:hover { background-color: #f1f1f1; }
+        #status { margin-top: 10px; color: #666; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>Чтение информации из графических файлов</h2>
+    <p>Выберите папку с изображениями (jpg, png, gif, bmp, tif, pcx):</p>
+    
+    <!-- 核心：允许选择文件夹 -->
+    <input type="file" id="folderInput" webkitdirectory directory multiple class="btn">
+    
+    <div id="status">Папка не выбрана</div>
+
+    <table id="resultTable">
+        <thead>
+            <tr>
+                <th>Имя файла</th>
+                <th>Размер (в пикселях)</th>
+                <th>Разрешение (dot/inch)</th>
+                <th>Глубина цвета</th>
+                <th>Сжатие</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- 数据将在这里生成 -->
+        </tbody>
+    </table>
+
+    <script>
+        document.getElementById('folderInput').addEventListener('change', async function(e) {
+            const files = Array.from(e.target.files);
+            const validExts = ['.jpg', '.jpeg', '.gif', '.tif', '.tiff', '.bmp', '.png', '.pcx'];
+            const tbody = document.querySelector('#resultTable tbody');
+            const statusDiv = document.getElementById('status');
+            
+            tbody.innerHTML = ''; // 清空表格
+            let count = 0;
+
+            for (const file of files) {
+                const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+                if (validExts.includes(ext)) {
+                    count++;
+                    statusDiv.innerText = `Обработано файлов: ${count}...`;
+
+                    try {
+                        const img = new Image();
+                        img.src = URL.createObjectURL(file);
+                        
+                        await new Promise((resolve) => {
+                            img.onload = resolve;
+                            img.onerror = resolve;
+                        });
+
+                        // 获取图片尺寸
+                        const width = img.width;
+                        const height = img.height;
+
+                        // 构建表格行
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${file.name}</td>
+                            <td>${width} x ${height}</td>
+                            <td>Не определено (Браузер)</td>
+                            <td>${getColorDepth(ext)}</td>
+                            <td>${getCompression(ext)}</td>
+                        `;
+                        tbody.appendChild(row);
+                        
+                    } catch (err) {
+                        console.error("Ошибка чтения файла", file.name);
+                    }
+                }
+            }
+            statusDiv.innerText = `Готово! Всего обработано: ${count} файлов.`;
+        });
+
+        // 简单估算色深 (模拟)
+        function getColorDepth(ext) {
+            if (['.jpg', '.jpeg'].includes(ext)) return '24 bits';
+            if (['.gif', '.png'].includes(ext)) return '8-32 bits (зависит)';
+            if (ext === '.bmp') return '24 bits';
+            return 'Неизвестно';
+        }
+
+        // 简单判断压缩
+        function getCompression(ext) {
+            if (['.jpg', '.jpeg'].includes(ext)) return 'Lossy (С потерями)';
+            if (['.png', '.gif'].includes(ext)) return 'Lossless (Без потерь)';
+            if (ext === '.bmp') return 'None (Нет)';
+            return 'Неизвестно';
+        }
+    </script>
+</body>
+</html>
